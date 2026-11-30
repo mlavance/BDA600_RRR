@@ -5,3 +5,6 @@ wordcloud
 nltk
 scikit-learn
 joblib
+streamlit>=1.67
+requests
+altair
