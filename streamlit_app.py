@@ -2,10 +2,10 @@
 Restaurant Review Reviewers (RRR) - Streamlit website.
 
 Local:   streamlit run streamlit_app.py
-Cloud:   deploy this repo on Streamlit Community Cloud, main file = streamlit_app.py,
-         and add YELP_API_KEY under the app's Settings -> Secrets.
+Cloud:   deploy this repo on Streamlit Community Cloud, main file = streamlit_app.py.
+         No API keys or secrets are needed.
 
-Privacy: reviews fetched from Yelp only live in the visitor's session while they use the page.
+Privacy: reviews a visitor pastes in only live in their session while they use the page.
 Nothing is written to disk or a database; downloads go straight to the visitor.
 """
 
@@ -16,7 +16,6 @@ from pathlib import Path
 
 import altair as alt
 import pandas as pd
-import requests
 import streamlit as st
 
 BASE = Path(__file__).resolve().parent
@@ -25,7 +24,7 @@ ASSETS = BASE / "assets"
 SAMPLES_CSV = BASE / "data" / "sample_reviews.csv"
 WORDCLOUD_DIR = BASE / "wordclouds"
 ACCENT = "#c2410c"
-YELP_BASE = "https://api.yelp.com/v3"
+MAX_PASTED = 200  # reviews analyzed per paste
 
 st.set_page_config(page_title="RRR · Restaurant Review Reviewers", page_icon="🍽️", layout="wide")
 
@@ -44,71 +43,26 @@ def load_samples():
     return pd.read_csv(SAMPLES_CSV)
 
 
-def yelp_key():
-    try:
-        key = st.secrets.get("YELP_API_KEY", "")
-    except Exception:  # no secrets file at all
-        key = ""
-    key = key or os.environ.get("YELP_API_KEY", "")
-    return "" if key.startswith("paste_") else key
-
-
 A = load_analysis()
 
 
-# ================================================================== Yelp ====
-class YelpError(Exception):
-    pass
+# ======================================================== pasted reviews ====
+# Optional star rating at the start of a review: "4 | text", "4: text", "4 stars - text", "4★ text"
+STAR_PREFIX = re.compile(r"^\s*([1-5])(?:\.0)?\s*(?:stars?|★)?\s*(?:[|:\-–]|(?<=★))\s*(.+)$",
+                         re.IGNORECASE | re.DOTALL)
 
 
-def yelp_get(path, params=None):
-    key = yelp_key()
-    if not key:
-        raise YelpError("The Yelp API key isn't set up. Add YELP_API_KEY in the app's Secrets.")
-    try:
-        r = requests.get(f"{YELP_BASE}{path}", params=params or {}, timeout=15,
-                         headers={"Authorization": f"Bearer {key}", "accept": "application/json"})
-    except requests.RequestException as e:
-        raise YelpError(f"Couldn't reach Yelp: {e}") from e
-    if r.status_code == 404:
-        raise YelpError("Yelp couldn't find that restaurant. Check the link.")
-    if r.status_code != 200:
-        try:
-            detail = r.json().get("error", {}).get("description", r.text)
-        except ValueError:
-            detail = r.text
-        raise YelpError(f"Yelp API error {r.status_code}: {detail}")
-    return r.json()
-
-
-def alias_from_link(link):
-    m = re.search(r"yelp\.[a-z.]+/biz/([^/?#]+)", link.strip())
-    return m.group(1) if m else link.strip()
-
-
-def fetch_yelp(biz):
-    """Business info + its reviews from Yelp (the API returns at most a few excerpts)."""
-    b = yelp_get(f"/businesses/{biz}")
-    r = yelp_get(f"/businesses/{biz}/reviews", {"limit": 20, "sort_by": "yelp_sort"})
-    business = {
-        "name": b.get("name"),
-        "location": ", ".join((b.get("location") or {}).get("display_address", [])),
-        "rating": b.get("rating"), "review_count": b.get("review_count"), "url": b.get("url"),
-    }
-    reviews = [{"review_id": x.get("id"), "rating": x.get("rating"),
-                "date": (x.get("time_created") or "")[:10],
-                "user": (x.get("user") or {}).get("name", ""),
-                "text": x.get("text", ""), "url": x.get("url", "")} for x in r.get("reviews", [])]
-    return business, reviews
-
-
-def yelp_search(name, city):
-    data = yelp_get("/businesses/search", {"term": name, "location": city,
-                                           "categories": "restaurants", "limit": 10})
-    return [{"id": b["id"], "name": b.get("name"), "rating": b.get("rating"),
-             "review_count": b.get("review_count"),
-             "location": ", ".join((b.get("location") or {}).get("display_address", []))}
-            for b in data.get("businesses", [])]
+def parse_pasted(text):
+    """Split pasted text into reviews (blank line between reviews) and read optional star ratings."""
+    chunks = [c.strip() for c in re.split(r"\n\s*\n", text.strip()) if c.strip()]
+    reviews = []
+    for i, chunk in enumerate(chunks[:MAX_PASTED], start=1):
+        m = STAR_PREFIX.match(chunk)
+        rating = float(m.group(1)) if m else None
+        body = " ".join((m.group(2) if m else chunk).split())
+        reviews.append({"review_id": str(i), "rating": rating, "date": "", "user": "",
+                        "text": body, "url": ""})
+    return reviews, len(chunks)
 
 
 # =============================================================== helpers ====
@@ -156,13 +110,13 @@ def results_csv(res):
 # =========================================================== results view ====
 def show_results(res):
     b, a, reviews = res["business"], res["analysis"], res["reviews"]
-    source = {"yelp": "Yelp API (live)", "sample": "Yelp Open Dataset sample"}[res["source"]]
+    source = {"pasted": "Pasted reviews", "sample": "Yelp Open Dataset sample"}[res["source"]]
 
     top_l, top_r = st.columns([3, 1], vertical_alignment="bottom")
     with top_l:
         st.subheader(b.get("name") or "Results")
         meta = [b.get("location"), b.get("rating") and f"★ {b['rating']} overall",
-                b.get("review_count") and f"{b['review_count']:,} reviews on Yelp", f"Source: {source}"]
+                b.get("review_count") and f"{b['review_count']:,} reviews", f"Source: {source}"]
         st.caption(" · ".join(str(m) for m in meta if m) +
                    (f" · [View on Yelp]({b['url']})" if b.get("url") else ""))
     with top_r:
@@ -170,9 +124,9 @@ def show_results(res):
                            file_name=f"{re.sub(r'[^A-Za-z0-9]+', '_', b.get('name') or 'reviews')}_analysis.csv",
                            mime="text/csv", width="stretch")
 
-    if res["source"] == "yelp":
-        st.info("Yelp's API only shares a few review excerpts per restaurant, so treat these numbers as a "
-                "quick look, not a full analysis.", icon="ℹ️")
+    if res["source"] == "pasted" and a["avg_rating"] is None:
+        st.info("No star ratings were included, so the stars-vs-text check and the star charts are skipped. "
+                "Start a review with its rating, like `4 | Great tacos…`, to include them.", icon="ℹ️")
 
     m = st.columns(5)
     m[0].metric("Reviews analyzed", a["count"])
@@ -183,7 +137,7 @@ def show_results(res):
     m[4].metric("Flagged suspicious", a["flagged"], help="Suspicion score of 50 or more")
 
     # ---- charts (only when there is enough to chart) ----
-    if a["count"] >= 5:
+    if a["count"] >= 5 and a["avg_rating"] is not None:
         c1, c2, c3 = st.columns(3)
         with c1:
             st.markdown("**Star distribution**")
@@ -198,7 +152,11 @@ def show_results(res):
         with c3:
             st.markdown("**Most common words**")
             st.markdown(" ".join(f":orange-badge[{md_escape(w)} {c}]" for w, c in a["top_words"]) or "–")
+    elif a["count"] >= 5:
+        st.markdown("**Most common words**")
+        st.markdown(" ".join(f":orange-badge[{md_escape(w)} {c}]" for w, c in a["top_words"]) or "–")
 
+    if a["count"] >= 5:
         months = a["reviews_per_month"]
         if len(months) >= 4:
             spikes = {s["month"] for s in a["spikes"]}
@@ -239,7 +197,7 @@ def show_results(res):
             if s["reasons"]:
                 st.caption("Signals: " + " · ".join(s["reasons"]))
             if r.get("url"):
-                st.caption(f"[Read the full review on Yelp]({r['url']})")
+                st.caption(f"[Read the full review]({r['url']})")
     if not shown:
         st.caption("No reviews in this group.")
 
@@ -290,58 +248,38 @@ with models:
         st.warning(f"The sentiment model couldn't be loaded, so only the text checks will run. ({A.MODEL_ERROR})")
 
     mode = st.radio("How do you want to start?",
-                    ["Yelp link", "Search by name", "Sample restaurants", "Single review"],
+                    ["Paste reviews", "Sample restaurants", "Single review"],
                     horizontal=True, key="mode")
 
-    if mode == "Yelp link":
-        with st.form("link_form"):
-            link = st.text_input("Yelp restaurant link",
-                                 placeholder="https://www.yelp.com/biz/tartine-bakery-san-francisco")
+    if mode == "Paste reviews":
+        with st.form("paste_form"):
+            name = st.text_input("Restaurant name (optional)", placeholder="e.g. Tartine Bakery")
+            text = st.text_area(
+                "Paste reviews, with an empty line between each one", height=260,
+                placeholder="5 | The morning bun was flaky and the line moved fast, about 15 minutes.\n\n"
+                            "1 | Rude staff, cold food, waited an hour. Never again!!!\n\n"
+                            "Copy reviews from Yelp, Google or anywhere else. The star rating at the start "
+                            "is optional.")
             go = st.form_submit_button("Analyze reviews", type="primary")
-        st.caption("Uses the live Yelp API, which shares only a few review excerpts per restaurant.")
-        if go and link.strip():
-            with st.spinner("Fetching reviews from Yelp…"):
-                try:
-                    run_analysis(*fetch_yelp(alias_from_link(link)), "yelp")
-                except YelpError as e:
-                    st.session_state.pop("result", None)
-                    st.error(str(e))
-
-    elif mode == "Search by name":
-        with st.form("search_form"):
-            c1, c2 = st.columns(2)
-            name = c1.text_input("Restaurant name", placeholder="e.g. Tartine Bakery")
-            city = c2.text_input("City", placeholder="e.g. San Francisco, CA")
-            go = st.form_submit_button("Search Yelp", type="primary")
+        st.caption("Tip: start a review with its star rating, like `4 | …`, to turn on the stars-vs-text check. "
+                   f"Up to {MAX_PASTED} reviews at a time.")
         if go:
-            if not name.strip() or not city.strip():
-                st.error("Enter both a restaurant name and a city.")
+            reviews, total = parse_pasted(text)
+            if not reviews:
+                st.session_state.pop("result", None)
+                st.error("Paste at least one review first.")
             else:
-                try:
-                    st.session_state.search_results = yelp_search(name, city)
-                except YelpError as e:
-                    st.session_state.search_results = []
-                    st.error(str(e))
-        found = st.session_state.get("search_results")
-        if found:
-            labels = [f"{b['name']} — {b['location']} (★ {b['rating']}, {b['review_count']:,} reviews)" for b in found]
-            pick = st.selectbox("Pick the restaurant", range(len(found)), format_func=lambda i: labels[i])
-            if st.button("Analyze reviews", type="primary"):
-                with st.spinner("Fetching reviews from Yelp…"):
-                    try:
-                        run_analysis(*fetch_yelp(found[pick]["id"]), "yelp")
-                    except YelpError as e:
-                        st.error(str(e))
-        elif found == []:
-            st.caption("No restaurants found.")
+                if total > MAX_PASTED:
+                    st.warning(f"Only the first {MAX_PASTED} of {total} reviews were analyzed.")
+                run_analysis({"name": name.strip() or "Your pasted reviews"}, reviews, "pasted")
 
     elif mode == "Sample restaurants":
         samples = load_samples()
         if samples is None:
             st.info("No samples yet. Run `python make_samples.py` and commit `data/sample_reviews.csv`.")
         else:
-            st.caption("A few restaurants sampled from the Yelp Open Dataset (Kaggle), so you can see the analysis "
-                       "on more reviews than the live API allows.")
+            st.caption("A few restaurants sampled from the Yelp Open Dataset (Kaggle), with enough reviews to "
+                       "show patterns over time.")
             groups = samples.groupby(["business_name", "city", "state"], sort=True)
             keys = list(groups.groups)
             pick = st.selectbox("Sample restaurant", range(len(keys)),
@@ -377,7 +315,7 @@ with models:
                 st.markdown(badge(A.label_for(score), score))
                 st.caption("Signals: " + " · ".join(reasons) if reasons else "No fake-review signals found.")
 
-    # results for link / search / sample modes
+    # results for paste / sample modes
     if mode != "Single review" and "result" in st.session_state:
         st.divider()
         show_results(st.session_state.result)
@@ -396,8 +334,8 @@ with data:
                  "for the model.")
     with c2.container(border=True):
         st.markdown("**Live data**")
-        st.write("The Try Our Models tab pulls current reviews from the Yelp Fusion API, which returns a few "
-                 "review excerpts per restaurant. Nothing is stored; visitors can download their own results.")
+        st.write("The Try Our Models tab analyzes reviews that visitors paste in from any site, plus a few "
+                 "sample restaurants from the dataset. Nothing is stored; visitors can download their own results.")
 
     st.subheader("Star ratings are skewed positive")
     stars_df = pd.DataFrame({"Stars": ["1★", "2★", "3★", "4★", "5★"],
@@ -434,7 +372,49 @@ with data:
 with paper:
     st.header("Paper")
     st.caption("Restaurant Review Reviewers (RRR) · Michael La Vance & Isaac Hou")
-
+    st.subheader("Abstract")
+    st.write("This capstone project uses big data analytics and machine learning to analyze restaurant reviews, "
+             "identify patterns, and detect potentially fraudulent reviews. Using the Yelp Open Dataset, we explore "
+             "relationships between ratings, review length, word patterns and review timing. We train a sentiment "
+             "classifier (TF-IDF with logistic regression) on 400,000 reviews that reaches 96.3% accuracy, and use "
+             "it, together with text and timing signals, to flag reviews whose content contradicts their rating. "
+             "An interactive website lets anyone run the analysis on a restaurant of their choice.")
+    st.subheader("1. Introduction")
+    st.markdown("*[Why online reviews matter, the problem of fake reviews, and our research questions: Do higher "
+                "ratings go into more detail? Can review spikes reveal promotions? Can we tell genuine reviews "
+                "from suspicious ones?]*")
+    st.subheader("2. Data")
+    st.write("We used the Yelp Open Dataset from Kaggle. For exploration we sampled 200,000 reviews; for modeling, "
+             "400,000. Reviews were lowercased, punctuation removed and whitespace normalized. For the sentiment "
+             "model we dropped 3-star reviews (43,854) and labeled 4–5★ as positive and 1–2★ as negative, leaving "
+             "356,146 reviews (77.6% positive).")
+    st.subheader("3. Methods")
+    st.markdown("The model is a scikit-learn pipeline: a TF-IDF vectorizer over unigrams and bigrams "
+                "(`min_df=3`, `max_df=0.9`, sublinear TF) feeding a logistic regression with balanced class "
+                "weights, trained on a stratified 80/20 split (`random_state=42`).")
+    st.write("To flag possibly fake reviews we combine the model with explainable signals: a rating that "
+             "contradicts the predicted sentiment, duplicated text, very short reviews, extreme ratings with little "
+             "explanation, heavy use of hype words, excessive exclamation marks or capitals, and months with "
+             "unusually many reviews (more than two standard deviations above the mean).")
+    st.subheader("4. Results")
+    st.write("On 71,230 held-out reviews the model reached **96.34% accuracy**.")
+    c1, c2 = st.columns([3, 2])
+    c1.dataframe(pd.DataFrame({
+        "Class": ["Negative", "Positive", "Macro avg"],
+        "Precision": [0.89, 0.99, 0.94], "Recall": [0.96, 0.96, 0.96],
+        "F1": [0.92, 0.98, 0.95], "Support": ["15,921", "55,309", "71,230"],
+    }), hide_index=True, width="stretch")
+    c2.image(str(ASSETS / "confusion_matrix.png"), caption="Confusion matrix on the test set")
+    st.markdown("*[Add your interpretation and findings from the word clouds, review lengths and spikes.]*")
+    st.subheader("5. Limitations & future work")
+    st.write("The Yelp Open Dataset does not label fake reviews, so the suspicion score is a set of heuristics "
+             "built on the sentiment model rather than a trained fake-review classifier. A labeled dataset would "
+             "let us train and measure one directly. Yelp ended free access to its API in 2024, so the live tool "
+             "analyzes reviews that visitors paste in rather than fetching them automatically.")
+    pdf = ASSETS / "paper.pdf"
+    if pdf.exists():
+        st.download_button("⬇ Download full paper (PDF)", pdf.read_bytes(), file_name="RRR_paper.pdf",
+                           mime="application/pdf", on_click="ignore")
 
 # ------------------------------------------------------------------ ABOUT ----
 with about:
@@ -449,4 +429,4 @@ with about:
             st.markdown("*[Short bio]*")
 
 st.divider()
-st.caption("2026 Restaurant Review Reviewers · Capstone Project · Data: Yelp Open Dataset & Yelp API")
+st.caption("© 2026 Restaurant Review Reviewers · Capstone Project · Data: Yelp Open Dataset")
