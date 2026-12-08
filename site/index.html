@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RRR · Restaurant Review Reviewers</title>
+  <meta name="description" content="Restaurant Review Reviewers: a capstone project using machine learning to detect fake Yelp restaurant reviews and read the sentiment of review text." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home">
+      <span class="brand-mark">RRR</span>
+      <span class="brand-text">Restaurant Review Reviewers</span>
+    </a>
+    <button class="menu-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+    <nav class="tabs">
+      <a href="#home" data-tab="home" class="tab">Home</a>
+      <a href="#models" data-tab="models" class="tab">Try Our Models</a>
+      <a href="#data" data-tab="data" class="tab">Data</a>
+      <a href="#paper" data-tab="paper" class="tab">Paper</a>
+      <a href="#about" data-tab="about" class="tab">About Us</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============================ HOME ============================ -->
+    <section id="tab-home" class="panel">
+      <div class="hero">
+        <p class="eyebrow">Capstone Project · Big Data &amp; Machine Learning</p>
+        <h1>Can you trust that <em>five-star</em> review?</h1>
+        <p class="lede">
+          Online reviews make or break restaurants, and some of them are fake: written to attack a competitor
+          or earned through a "review us for a discount" promotion. We used big data analytics and machine learning
+          to find patterns in Yelp reviews, train models that separate fake reviews from genuine ones, and read the
+          sentiment of a review's text.
+        </p>
+        <div class="hero-actions">
+          <a href="#models" class="btn primary">Try our models →</a>
+          <a href="#paper" class="btn ghost">Read the paper</a>
+        </div>
+      </div>
+
+      <div class="stats home-stats">
+        <div class="stat"><span>0.869</span><label>F1 score of our best fake-review model (Random Forest)</label></div>
+        <div class="stat"><span>0.938</span><label>Random Forest ROC AUC</label></div>
+        <div class="stat"><span>96.3%</span><label>Sentiment model accuracy</label></div>
+        <div class="stat"><span>400K</span><label>Yelp reviews used to train the sentiment model</label></div>
+      </div>
+
+      <div class="cards three">
+        <article class="card">
+          <div class="card-num">01</div>
+          <h3>Find patterns</h3>
+          <p>How ratings, review length, word choice and timing differ, and which star ratings attract the most
+            fake reviews.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">02</div>
+          <h3>Detect fakes</h3>
+          <p>Three models compared on Yelp reviews labeled fake or genuine. Reviewer and restaurant details beat
+            review text alone.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">03</div>
+          <h3>Read the sentiment</h3>
+          <p>A TF-IDF + logistic regression model reads whether a review is positive or negative and flags reviews
+            whose words don't match their stars.</p>
+        </article>
+      </div>
+
+      <div class="video-block">
+        <h2>Project video</h2>
+        <div class="video-wrap">
+          <iframe src="https://www.youtube.com/embed/6dcLtDoQv4Q" title="RRR project video"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================= TRY OUR MODELS ========================= -->
+    <section id="tab-models" class="panel">
+      <h1>Try our models</h1>
+      <p class="lede">Our live tool runs on Streamlit. Paste in a restaurant's reviews, try one of our sample
+        restaurants, or type a single review, and see what our sentiment model and fake-review checks make of it.</p>
+
+      <div class="cta-card">
+        <div>
+          <h2>Open the live tool</h2>
+          <p>Runs in a new tab at <code>bda600rrr.streamlit.app</code>. Nothing you look up is stored.</p>
+        </div>
+        <a class="btn primary big" href="https://bda600rrr.streamlit.app/" target="_blank" rel="noopener">Launch the tool →</a>
+      </div>
+      <p class="fineprint">The tool is hosted on Streamlit Community Cloud, which puts apps to sleep after a period
+        without visitors. If you see a "wake up" screen, click the button and give it a moment to start.</p>
+
+      <h2>What you can do there</h2>
+      <div class="cards three">
+        <article class="card">
+          <div class="card-num">01</div>
+          <h3>Paste reviews</h3>
+          <p>Copy a restaurant's reviews from Yelp, Google or anywhere else and paste them in, with an empty line
+            between reviews. Start a review with its rating, like <code>4 | Great tacos…</code>, to turn on the
+            stars-vs-text check.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">02</div>
+          <h3>Sample restaurants</h3>
+          <p>A few restaurants sampled from the Yelp Open Dataset, with enough reviews to show charts of star
+            ratings, review length and reviews over time.</p>
+        </article>
+        <article class="card">
+          <div class="card-num">03</div>
+          <h3>Single review</h3>
+          <p>Write or paste one review, optionally with its star rating, and get an instant prediction.</p>
+        </article>
+      </div>
+
+      <h2>Reading the results</h2>
+      <p>Every review gets two things: a <strong>sentiment</strong> prediction (positive or negative, with the model's
+        confidence) and a <strong>suspicion score</strong> from 0 to 100 built from the signals below.</p>
+      <div class="legend">
+        <span class="badge good">Looks genuine · under 30</span>
+        <span class="badge check">Check · 30–49</span>
+        <span class="badge suspicious">Suspicious · 50 and up</span>
+      </div>
+      <table class="table">
+        <thead><tr><th>Signal</th><th>Why it matters</th></tr></thead>
+        <tbody>
+          <tr><td>Stars ≠ text</td><td>The model reads the text as negative but the review gave 4–5 stars, or the reverse. The strongest signal.</td></tr>
+          <tr><td>Duplicate text</td><td>The same review text appears more than once.</td></tr>
+          <tr><td>Very short review</td><td>Fewer than 12 words gives little real detail.</td></tr>
+          <tr><td>Extreme rating, little explanation</td><td>A 1- or 5-star review with fewer than 20 words.</td></tr>
+          <tr><td>Hype words</td><td>Heavy use of words like "best", "amazing", "worst", "perfect".</td></tr>
+          <tr><td>"!!!" and ALL CAPS</td><td>Excess exclamation marks or capitals.</td></tr>
+          <tr><td>No concrete details</td><td>No mention of dishes, service, wait times, prices and the like.</td></tr>
+        </tbody>
+      </table>
+      <p class="fineprint">A flag means "worth a closer look", not proof that a review is fake. Restaurant-level charts
+        also highlight months with unusually many reviews (more than two standard deviations above the average),
+        which can point to review campaigns or promotions.</p>
+
+      <div class="notice soft">
+        <strong>Which model runs here?</strong> The live tool uses our sentiment model plus the text signals above.
+        Our best fake-review model, the Random Forest, relies on reviewer details such as account age, friend count
+        and review count, which pasted reviews don't include, so its results are reported on the
+        <a href="#paper">Paper</a> tab instead.
+      </div>
+
+      <div class="embed-block">
+        <button id="embed-btn" class="btn ghost" type="button">Or open the tool right here</button>
+        <div id="embed-wrap" class="embed-wrap hidden"></div>
+      </div>
+    </section>
+
+    <!-- ============================ DATA ============================ -->
+    <section id="tab-data" class="panel">
+      <h1>Data</h1>
+      <p class="lede">We used two Yelp datasets from Kaggle: one with reviews labeled fake or genuine for the
+        fake-review models, and the Yelp Open Dataset for the sentiment model.</p>
+
+      <div class="cards two">
+        <article class="card">
+          <h3>Labeled fake-review dataset</h3>
+          <p>Yelp reviews labeled fake (1) or genuine (0), with business information, reviewer information,
+            ratings, timestamps and other indicators. It came as two files, <code>new_data_train.csv</code> and
+            <code>new_data_test.csv</code>.</p>
+          <ul class="kv">
+            <li><span>Used for</span>fake-review models</li>
+            <li><span>Dates</span>2005 to 2012</li>
+            <li><span>Labels</span>fake = 1, genuine = 0</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>Yelp Open Dataset</h3>
+          <p>Real Yelp businesses and reviews released by Yelp for research. The review file is about
+            7 GB of JSON lines, so we stream it and work with samples.</p>
+          <ul class="kv">
+            <li><span>Used for</span>sentiment model, word clouds</li>
+            <li><span>Samples</span>200K (exploration), 400K (model)</li>
+            <li><span>Fields</span>stars, text, date, business</li>
+          </ul>
+        </article>
+      </div>
+
+      <h2>Fake reviews cluster at the extremes</h2>
+      <p class="muted">Share of reviews labeled fake at each star rating, in the labeled dataset.</p>
+      <div class="chart-card">
+        <div id="fake-stars" class="bars big"></div>
+      </div>
+      <p>79% of 1-star reviews and 55% of 5-star reviews are labeled fake, against 38–50% for 2 to 4 stars.
+        Exaggerated feedback at both ends fits two kinds of manipulation: fake reviews used to attack a restaurant,
+        and fake reviews used to promote one.</p>
+
+      <h2>Star ratings are skewed positive</h2>
+      <p class="muted">Star distribution in the 400,000-review sentiment training sample.</p>
+      <div class="chart-card">
+        <div id="data-stars" class="bars big"></div>
+      </div>
+      <p>Almost two thirds of reviews are 4 or 5 stars. After removing neutral 3-star reviews,
+        <strong>77.6%</strong> of the remaining reviews are positive, so the sentiment model weights both classes
+        equally to avoid simply guessing "positive".</p>
+
+      <h2>What people talk about at each star level</h2>
+      <p class="muted">Word clouds from 200,000 reviews, with common words like "food", "place" and "service" removed.</p>
+      <figure class="figure">
+        <img src="img/wordclouds_by_star.png" alt="Word clouds for 1 to 5 star reviews" loading="lazy" />
+        <figcaption>1-star reviews (left) center on waiting, ordering and being told things; 5-star reviews (right)
+          on staff, friendliness and recommending the place.</figcaption>
+      </figure>
+
+      <h2>How we prepared the data</h2>
+      <div class="cards two">
+        <article class="card">
+          <h3>Labeled fake-review data</h3>
+          <ol class="steps">
+            <li>Load both files with pandas and combine them, then make our own train/test split</li>
+            <li>Remove reviews with no text and drop duplicate reviews</li>
+            <li>Fix broken text where possible, otherwise keep the original</li>
+            <li>Add year and month columns</li>
+            <li>Add <code>accountAgeDays</code>: days between the reviewer joining Yelp and posting the review</li>
+            <li>Leave out <code>usefulCount</code>, which would let the model cheat</li>
+          </ol>
+        </article>
+        <article class="card">
+          <h3>Sentiment data</h3>
+          <ol class="steps">
+            <li>Stream the review JSON and keep the first 400,000 reviews (stars + text)</li>
+            <li>Drop 3-star reviews; label 4–5★ positive and 1–2★ negative</li>
+            <li>Lowercase, replace punctuation with spaces, collapse whitespace</li>
+            <li>Keep stop words for the model, so phrases like "not good" survive</li>
+          </ol>
+        </article>
+      </div>
+      <p class="fineprint">The raw files are stored locally; the code lives in Jupyter notebooks in our
+        <a href="https://github.com/mlavance/BDA600_RRR" target="_blank" rel="noopener">GitHub repository</a>.</p>
+    </section>
+
+    <!-- ============================ PAPER ============================ -->
+    <section id="tab-paper" class="panel">
+      <h1>Paper</h1>
+      <article class="paper">
+        <p class="eyebrow">Restaurant Review Reviewers (RRR) · Isaac Hou &amp; Michael La Vance</p>
+
+        <h2>Problem and goals</h2>
+        <p>Diners rely on apps like Yelp and Google reviews to decide where to eat, and reviews shape how customers
+          feel about a restaurant before they visit. Some of those reviews are fake. Upset customers or competitors
+          post fake reviews to hurt a restaurant, and promotions that offer a discount or free item for a review
+          produce reviews that are not genuine. This project uses big data analytics and machine learning to analyze
+          restaurant reviews, identify patterns, and detect potentially fraudulent reviews, with the aim of bringing
+          more transparency to businesses and diners.</p>
+        <p>Our research questions:</p>
+        <ol class="steps">
+          <li>How have genuine and fake reviews trended over time?</li>
+          <li>Which words appear more often in fake reviews than in real ones?</li>
+          <li>How well do text-based and structured models capture and classify fake reviews?</li>
+        </ol>
+
+        <h2>Literature review</h2>
+        <p>Reviews strongly influence where people eat. Cutler (2026) cites industry research finding that 80% of
+          diners say positive reviews make them more likely to visit a restaurant, and argues that reviews create
+          social proof. Because reviews carry that much weight, fake reviews can meaningfully help or harm a
+          business.</p>
+        <p>Singh et al. (2022) used TF-IDF to turn 14,640 airline tweets into features for sentiment classification.
+          After removing punctuation, lowercasing, tokenizing, stemming and removing stop words, they compared four
+          classifiers on an 80/20 split; a support vector machine performed best at 83.74% accuracy, followed by
+          XGBoost at 81.55%. We apply the same approach to restaurant reviews, adding word pairs so phrases like
+          "not good" stay together and using logistic regression as the classifier.</p>
+
+        <h2>Data and methods</h2>
+        <p>For fake-review detection we used a Kaggle dataset of Yelp reviews labeled fake or genuine, with reviewer,
+          business, rating and timestamp information, covering 2005 to 2012 (see the <a href="#data">Data</a> tab
+          for cleaning steps). We compared three models:</p>
+        <ul class="steps">
+          <li><strong>Multinomial Naive Bayes</strong> on review text, a method popular for spam filtering.</li>
+          <li><strong>Logistic regression</strong> on review text, testing whether the words alone can separate
+            fake from genuine reviews.</li>
+          <li><strong>Random forest</strong> on structured information about reviews, reviewers and restaurants,
+            such as account age, friend count and review count.</li>
+        </ul>
+        <p>For sentiment we trained a TF-IDF and logistic regression model on 400,000 Yelp Open Dataset reviews,
+          dropping 3-star reviews and labeling 4–5★ positive and 1–2★ negative.</p>
+
+        <h2>Results: fake-review detection</h2>
+        <p>Structured information about reviewers and restaurants beat review text by a wide margin. The random
+          forest reached an F1 score of 0.869 and a ROC AUC of 0.938, while both text-only models stayed near 0.69.</p>
+        <table class="table">
+          <thead><tr><th>Model</th><th>F1</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>ROC AUC</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Random forest</strong></td><td><strong>0.869</strong></td><td>0.864</td><td>0.845</td><td>0.895</td><td>0.938</td></tr>
+            <tr><td>Logistic regression (text)</td><td>0.689</td><td>0.680</td><td>0.677</td><td>0.701</td><td>0.739</td></tr>
+            <tr><td>Multinomial Naive Bayes (text)</td><td>0.688</td><td>0.675</td><td>0.668</td><td>0.709</td><td>0.741</td></tr>
+          </tbody>
+        </table>
+        <figure class="figure small">
+          <img src="img/rf_confusion_matrix.png" alt="Random forest confusion matrix" loading="lazy" />
+          <figcaption>Random forest on the test set: it caught 1,671 of 1,868 fake reviews and wrongly flagged 307 of
+            1,832 genuine ones.</figcaption>
+        </figure>
+        <p>The text-only models flagged far more genuine reviews by mistake. Naive Bayes labeled 657 of 1,832 genuine
+          reviews as fake, a false positive rate of 35.9%, so about one in three genuine reviews would be wrongly
+          flagged. In the labeled data, fake reviews were most common at the extremes: 79% of 1-star and 55% of
+          5-star reviews.</p>
+
+        <h2>Results: sentiment analysis</h2>
+        <p>The sentiment model classified <strong>96.3%</strong> of test reviews correctly. Always guessing
+          "positive" would be right 77.6% of the time, but the model's macro-averaged F1 score was 0.95 against 0.44
+          for that baseline, and it cut errors by 84%, from 15,921 to 2,607.</p>
+        <table class="table">
+          <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th><th>Support</th></tr></thead>
+          <tbody>
+            <tr><td>Negative</td><td>0.89</td><td>0.96</td><td>0.92</td><td>15,921</td></tr>
+            <tr><td>Positive</td><td>0.99</td><td>0.96</td><td>0.98</td><td>55,309</td></tr>
+            <tr><td><strong>Macro avg</strong></td><td>0.94</td><td>0.96</td><td>0.95</td><td>71,230</td></tr>
+          </tbody>
+        </table>
+        <figure class="figure small">
+          <img src="img/confusion_matrix.png" alt="Confusion matrix of the sentiment model" loading="lazy" />
+          <figcaption>Sentiment model confusion matrix on the test set.</figcaption>
+        </figure>
+        <p>Weighting both classes equally let the model recognize negative and positive reviews equally well (96.1%
+          and 96.4%). Because positive reviews are so much more common, 1,985 positive reviews were labeled negative
+          against 622 the other way, so about one in nine "negative" predictions was really a 4- or 5-star review,
+          most likely one that praised the restaurant while pointing out problems. That is why the live tool flags a
+          stars-vs-text mismatch only when the model is at least 75% confident, and treats it as a reason to look
+          closer rather than proof of a fake.</p>
+
+        <h2>Website</h2>
+        <p>This website and our <a href="https://bda600rrr.streamlit.app/" target="_blank" rel="noopener">live
+          tool</a> present the results for readers without a statistics background: plain-language sentiment labels
+          with a percentage, a suspicion score grouped into green, orange and red bands, the reasons behind every flag
+          in everyday words, and simple bar charts. The tool needs no installation or account and stores nothing.</p>
+
+        <h2>Limitations</h2>
+        <ul class="steps">
+          <li>The labeled reviews date from 2005 to 2012, before modern tools for writing fake reviews.</li>
+          <li>The sentiment model used the first 400,000 reviews in the file rather than a random sample, and test
+            reviews came from the same source, so accuracy will likely drop on other sites or time periods.</li>
+          <li>3-star reviews were left out of the sentiment model, and it cannot recognize sarcasm or complex
+            negative phrasing.</li>
+          <li>Star ratings are an imperfect stand-in for sentiment.</li>
+        </ul>
+
+        <h2>Conclusion</h2>
+        <p><em>[Conclusion and SWOT analysis to be added.]</em></p>
+
+        <h2>References</h2>
+        <ul class="refs">
+          <li>Cutler (2026). Restaurant reviews and customer loyalty. <em>Beyond Menu</em>.
+            <a href="https://get.beyondmenu.com/blog/restaurant-reviews-customer-loyalty" target="_blank" rel="noopener">get.beyondmenu.com/blog/restaurant-reviews-customer-loyalty</a></li>
+          <li>Singh, S., Kumar, K., &amp; Kumar, B. (2022). Sentiment analysis of Twitter data using TF-IDF and machine
+            learning techniques. <em>2022 International Conference on Machine Learning, Big Data, Cloud and Parallel
+            Computing (COM-IT-CON)</em>, 252–255. IEEE.
+            <a href="https://doi.org/10.1109/COM-IT-CON54601.2022.9850477" target="_blank" rel="noopener">doi:10.1109/COM-IT-CON54601.2022.9850477</a></li>
+        </ul>
+
+        <div class="hero-actions">
+          <a class="btn ghost" href="paper.pdf" target="_blank" rel="noopener">Download the full report (PDF)</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- ============================ ABOUT ============================ -->
+    <section id="tab-about" class="panel">
+      <h1>About us</h1>
+      <p class="lede">We're a capstone team interested in how data can make online reviews more transparent
+        for diners and fairer for businesses.</p>
+      <div class="cards two">
+        <article class="card person">
+          <div class="avatar">IH</div>
+          <h3>Isaac Hou</h3>
+          <p class="muted">Fake-review models &amp; visualizations</p>
+          <p>Built the Naive Bayes, logistic regression and random forest models for detecting fake reviews, and the
+            visualizations used to answer our research questions.</p>
+        </article>
+        <article class="card person">
+          <div class="avatar">ML</div>
+          <h3>Michael La Vance</h3>
+          <p class="muted">Sentiment analysis &amp; websites</p>
+          <p>Built the sentiment analysis model and designed the Streamlit tool and this Cloudflare-hosted website.</p>
+        </article>
+      </div>
+      <p>Both of us located the datasets after feedback on our project proposal.
+        Code and notebooks: <a href="https://github.com/mlavance/BDA600_RRR" target="_blank" rel="noopener">github.com/mlavance/BDA600_RRR</a></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© 2026 Restaurant Review Reviewers · Capstone Project ·
+      <a href="https://bda600rrr.streamlit.app/" target="_blank" rel="noopener">Live tool</a> ·
+      <a href="https://github.com/mlavance/BDA600_RRR" target="_blank" rel="noopener">GitHub</a> ·
+      Data: Yelp via Kaggle</p>
+  </footer>
+
+
+  <script src="app.js"></script>
+</body>
+</html>
