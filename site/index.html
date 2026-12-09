@@ -75,7 +75,7 @@
       <div class="video-block">
         <h2>Project video</h2>
         <div class="video-wrap">
-          <iframe src="https://www.youtube.com/embed/6dcLtDoQv4Q" title="RRR project video"
+          <iframe src="https://www.youtube.com/embed/cBU5CIdW0lk" title="RRR project video"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowfullscreen loading="lazy"></iframe>
         </div>
@@ -218,12 +218,11 @@
         <article class="card">
           <h3>Labeled fake-review data</h3>
           <ol class="steps">
-            <li>Load both files with pandas and combine them, then make our own train/test split</li>
+            <li>Load both files with pandas and combine them, then make our own 70/30 split by reviewer (GroupShuffleSplit): 8,695 training and 3,700 test reviews</li>
             <li>Remove reviews with no text and drop duplicate reviews</li>
             <li>Fix broken text where possible, otherwise keep the original</li>
             <li>Add year and month columns</li>
             <li>Add <code>accountAgeDays</code>: days between the reviewer joining Yelp and posting the review</li>
-            <li>Leave out <code>usefulCount</code>, which would let the model cheat</li>
           </ol>
         </article>
         <article class="card">
@@ -244,7 +243,7 @@
     <section id="tab-paper" class="panel">
       <h1>Paper</h1>
       <article class="paper">
-        <p class="eyebrow">Restaurant Review Reviewers (RRR) · Isaac Hou &amp; Michael La Vance</p>
+        <p class="eyebrow">BDA-600 Final Report · Team RRR · Isaac Hou &amp; Michael La Vance</p>
 
         <h2>Problem and goals</h2>
         <p>Diners rely on apps like Yelp and Google reviews to decide where to eat, and reviews shape how customers
@@ -264,7 +263,9 @@
         <p>Reviews strongly influence where people eat. Cutler (2026) cites industry research finding that 80% of
           diners say positive reviews make them more likely to visit a restaurant, and argues that reviews create
           social proof. Because reviews carry that much weight, fake reviews can meaningfully help or harm a
-          business.</p>
+          business. We also looked at how fake reviews change as a platform grows: on online platforms, a rise in
+          users commonly brings a rise in fraudulent accounts, and Yelp grew rapidly from a startup into the dominant
+          review site (Eater, 2014).</p>
         <p>Singh et al. (2022) used TF-IDF to turn 14,640 airline tweets into features for sentiment classification.
           After removing punctuation, lowercasing, tokenizing, stemming and removing stop words, they compared four
           classifiers on an 80/20 split; a support vector machine performed best at 83.74% accuracy, followed by
@@ -274,7 +275,9 @@
         <h2>Data and methods</h2>
         <p>For fake-review detection we used a Kaggle dataset of Yelp reviews labeled fake or genuine, with reviewer,
           business, rating and timestamp information, covering 2005 to 2012 (see the <a href="#data">Data</a> tab
-          for cleaning steps). We compared three models:</p>
+          for cleaning steps). We combined the two provided files and made our own 70/30 split with
+          GroupShuffleSplit, which keeps all of a reviewer's reviews in either the training set or the test set. That
+          gave 8,695 training reviews and 3,700 test reviews. We compared three models:</p>
         <ul class="steps">
           <li><strong>Multinomial Naive Bayes</strong> on review text, a method popular for spam filtering.</li>
           <li><strong>Logistic regression</strong> on review text, testing whether the words alone can separate
@@ -303,8 +306,41 @@
         </figure>
         <p>The text-only models flagged far more genuine reviews by mistake. Naive Bayes labeled 657 of 1,832 genuine
           reviews as fake, a false positive rate of 35.9%, so about one in three genuine reviews would be wrongly
-          flagged. In the labeled data, fake reviews were most common at the extremes: 79% of 1-star and 55% of
-          5-star reviews.</p>
+          flagged.</p>
+
+        <h2>Results: patterns in fake reviews</h2>
+        <p><strong>By star rating.</strong> Fake reviews were most common at the extremes: 79% of 1-star and 55% of
+          5-star reviews were labeled fake (chart on the <a href="#data">Data</a> tab). That fits fake reviews used both
+          to attack restaurants and to promote them, though 1- and 5-star reviews are also how genuine customers
+          express strong feelings.</p>
+
+        <p><strong>Over time.</strong> From 2005 to 2008 most reviews were genuine. In 2009 and 2010 fake reviews
+          became the majority, at 54.8% and 52.1%, as Yelp grew in popularity and more users learned how the rating
+          system could be used against businesses.</p>
+        <figure class="figure">
+          <img src="img/fake_by_year.png" alt="Genuine vs fake reviews per year, 2005 to 2012" loading="lazy" />
+          <figcaption>Genuine and fake reviews per year in the labeled dataset.</figcaption>
+        </figure>
+
+        <p><strong>Words.</strong> Words that lean genuine are mostly about the food, the restaurant and its location,
+          the kind of descriptive detail other diners want before visiting. The words that lean most toward fake
+          reviews are "persian", "tuan" and "napoli", and fake reviews also lean toward complaints, with words such
+          as "rudely", "apology", "disappointed" and "management".</p>
+        <figure class="figure">
+          <img src="img/words_fake_genuine.png" alt="Words that lean genuine and words that lean fake" loading="lazy" />
+          <figcaption>Words that appear relatively more often in genuine (left) and fake (right) reviews.</figcaption>
+        </figure>
+
+        <p><strong>Review spikes.</strong> To see whether unusual bursts of reviews could reveal promotions, we looked
+          for months in which a restaurant received more reviews than usual. We found 107 spike months across 68
+          restaurants, and spike months had a higher share of fake reviews than other months. There is no direct
+          evidence of review-for-reward promotions, but spikes can be an early sign of one, or of a real problem at
+          the business.</p>
+        <figure class="figure">
+          <img src="img/review_spikes.png" alt="Monthly reviews for one restaurant with spikes marked, and share of fake reviews in spike months vs other months" loading="lazy" />
+          <figcaption>Left: monthly reviews for one example restaurant, with spikes in red. Right: share of fake reviews
+            in spike months compared with other months.</figcaption>
+        </figure>
 
         <h2>Results: sentiment analysis</h2>
         <p>The sentiment model classified <strong>96.3%</strong> of test reviews correctly. Always guessing
@@ -327,7 +363,8 @@
           against 622 the other way, so about one in nine "negative" predictions was really a 4- or 5-star review,
           most likely one that praised the restaurant while pointing out problems. That is why the live tool flags a
           stars-vs-text mismatch only when the model is at least 75% confident, and treats it as a reason to look
-          closer rather than proof of a fake.</p>
+          closer rather than proof of a fake. Restaurants could also use the model on unrated feedback such as
+          comments, emails and social media posts.</p>
 
         <h2>Website</h2>
         <p>This website and our <a href="https://bda600rrr.streamlit.app/" target="_blank" rel="noopener">live
@@ -335,23 +372,67 @@
           with a percentage, a suspicion score grouped into green, orange and red bands, the reasons behind every flag
           in everyday words, and simple bar charts. The tool needs no installation or account and stores nothing.</p>
 
-        <h2>Limitations</h2>
-        <ul class="steps">
-          <li>The labeled reviews date from 2005 to 2012, before modern tools for writing fake reviews.</li>
-          <li>The sentiment model used the first 400,000 reviews in the file rather than a random sample, and test
-            reviews came from the same source, so accuracy will likely drop on other sites or time periods.</li>
-          <li>3-star reviews were left out of the sentiment model, and it cannot recognize sarcasm or complex
-            negative phrasing.</li>
-          <li>Star ratings are an imperfect stand-in for sentiment.</li>
-        </ul>
+        <h2>Feasibility</h2>
+        <p>The tool works for research and demonstration, but it is not yet practical as an everyday product. Yelp
+          ended free access to its data in 2024, and most other platforms charge for or limit access, so the tool
+          relies on reviews pasted in by hand. That is fine for a few reviews, but few diners will copy dozens of
+          reviews across sites. Analysis would ideally happen inside review sites themselves, through a browser
+          plug-in or a partnership with a platform. Restaurant owners are a better first audience than diners, since
+          they have more reason and more patience to analyze reviews of their own business. Until better data access
+          exists, the project is best seen as an example of how this analysis could work.</p>
 
-        <h2>Conclusion</h2>
-        <p><em>[Conclusion and SWOT analysis to be added.]</em></p>
+        <h2>SWOT analysis</h2>
+        <div class="swot">
+          <div class="swot-box s">
+            <h3>Strengths</h3>
+            <ul>
+              <li>Greater trust in reviews makes them more useful</li>
+              <li>Detecting most fake reviews gives the service credibility</li>
+              <li>A go-to site can grow its users and reviews</li>
+              <li>No powerful hardware needed; Streamlit's cloud does the computing</li>
+              <li>Public code lets users verify there is no deception</li>
+            </ul>
+          </div>
+          <div class="swot-box w">
+            <h3>Weaknesses</h3>
+            <ul>
+              <li>Labels come from Yelp's review filter, so models copy its mistakes</li>
+              <li>Data covers 2005–2012, before AI-generated reviews</li>
+              <li>Text-only models were weak</li>
+              <li>The 96.3% sentiment accuracy is likely optimistic</li>
+              <li>The public tool does not use our best model</li>
+              <li>The suspicion score uses hand-set rules not yet tested on labeled fakes</li>
+              <li>Needs constant updating; real-world results may differ</li>
+            </ul>
+          </div>
+          <div class="swot-box o">
+            <h3>Opportunities</h3>
+            <ul>
+              <li>People care about eating well, food safety and value for money</li>
+              <li>As long as there are restaurants, people will read and write reviews</li>
+              <li>Some restaurants will keep trying to boost their ratings or hurt competitors'</li>
+            </ul>
+          </div>
+          <div class="swot-box t">
+            <h3>Threats</h3>
+            <ul>
+              <li>Fake reviews keep changing</li>
+              <li>Large language models write fluent reviews that word-based models miss</li>
+              <li>Fake reviewers can learn to avoid simple rules</li>
+              <li>False flags can harm honest reviewers and businesses</li>
+              <li>Publicly labeling reviews carries legal and reputational risk</li>
+              <li>Platforms can cut off data access, as Yelp did in 2024</li>
+              <li>Large platforms already run their own filters</li>
+            </ul>
+          </div>
+        </div>
 
         <h2>References</h2>
         <ul class="refs">
           <li>Cutler (2026). Restaurant reviews and customer loyalty. <em>Beyond Menu</em>.
             <a href="https://get.beyondmenu.com/blog/restaurant-reviews-customer-loyalty" target="_blank" rel="noopener">get.beyondmenu.com/blog/restaurant-reviews-customer-loyalty</a></li>
+          <li>Eater (2014, August 5). Yelp turns 10: From startup to online review dominance. <em>Eater</em>.
+            <a href="https://www.eater.com/2014/8/5/6177213/yelp-turns-10-from-startup-to-online-review-dominance" target="_blank" rel="noopener">eater.com</a></li>
           <li>Singh, S., Kumar, K., &amp; Kumar, B. (2022). Sentiment analysis of Twitter data using TF-IDF and machine
             learning techniques. <em>2022 International Conference on Machine Learning, Big Data, Cloud and Parallel
             Computing (COM-IT-CON)</em>, 252–255. IEEE.

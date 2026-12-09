@@ -293,3 +293,13 @@ textarea:focus, select:focus { outline: none; border-color: var(--accent); box-s
 @media (max-width: 600px) { .cta-card { padding: 1.25rem; } .embed-wrap iframe { height: 700px; } }
 .bar-fill.hi { background: var(--bad); }
 .notice.soft { background: #f1e9df; border-color: var(--line); color: var(--ink); }
+.swot { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin: 1rem 0; }
+.swot-box { border-radius: 12px; padding: 1rem 1.25rem; border: 1px solid var(--line); }
+.swot-box h3 { margin: 0 0 .5rem; }
+.swot-box ul { margin: 0; padding-left: 1.1rem; font-size: .92rem; }
+.swot-box li { margin: .25rem 0; }
+.swot-box.s { background: #e5f4e4; } .swot-box.s h3 { color: #15803d; }
+.swot-box.w { background: #fbebeb; } .swot-box.w h3 { color: #b91c1c; }
+.swot-box.o { background: #f9eeda; } .swot-box.o h3 { color: #b45309; }
+.swot-box.t { background: #e7f1fb; } .swot-box.t h3 { color: #1d4ed8; }
+@media (max-width: 600px) { .swot { grid-template-columns: 1fr; } }
